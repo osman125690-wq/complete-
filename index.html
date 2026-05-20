@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Medical - أكمل (3 مراحل)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a1a2e 0%, #0d2b3e 100%);
+            font-family: 'Segoe UI', 'Tajawal', 'Cairo', sans-serif;
+            color: #eef4ff;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .main-btn, .stage-btn, .nav-btn {
+            background: #1e5a7a;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .stage-btn { background: #0e3752; }
+        .back-btn { background: #3a6b47; border: none; padding: 10px 20px; border-radius: 30px; color: white; cursor: pointer; margin-bottom: 15px; display: inline-block; }
+        .quiz-card { background: #0b1e2c; border-radius: 20px; padding: 20px; border: 1px solid #2b5c7c; margin-top: 20px; display: none; }
+        .quiz-card.active { display: block; }
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 20px; border-bottom: 1px solid #2c6285; padding-bottom: 10px; line-height: 1.6; }
+        .complete-input { width: 100%; padding: 12px; border-radius: 15px; background: #0e2638; border: 1px solid #2d6385; color: white; margin: 10px 0; }
+        .feedback { background: #021a28; border-radius: 12px; padding: 12px; margin: 10px 0; border-right: 4px solid #3b82f6; }
+        .feedback.correct { border-right-color: #10b981; background: #06212e; }
+        .feedback.wrong { border-right-color: #ef4444; background: #1f1a2e; }
+        .score-board { background: #071e2c; padding: 5px 15px; border-radius: 25px; display: inline-block; margin-bottom: 15px; }
+        .nav-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .nav-btn { flex: 1; }
+        .hidden { display: none; }
+        .small-back { background: #3a6b47; border: none; padding: 5px 12px; border-radius: 20px; color: white; cursor: pointer; font-size: 12px; margin-bottom: 10px; display: inline-block; }
+        .double-input { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+        .double-input input { flex: 1; min-width: 120px; padding: 12px; border-radius: 15px; background: #0e2638; border: 1px solid #2d6385; color: white; }
+        ::placeholder { color: #8bb3cc; opacity: 0.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="mainMenu">
+        <div style="text-align:center; margin-bottom:20px;"><h2>🩺 Medical (أكمل)</h2></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+            <button class="main-btn" id="startBtn">▶ ابدأ الاختبار</button>
+        </div>
+    </div>
+
+    <div id="stagesMenu" class="hidden">
+        <button class="back-btn" id="backToMainBtn">🏠 رجوع للرئيسية</button>
+        <div id="stagesList" style="margin-top:20px; text-align:center;"></div>
+    </div>
+
+    <div id="quizArea" class="quiz-card">
+        <button class="small-back" id="backToStagesBtn">🔙 رجوع للمراحل</button>
+        <div class="score-board" id="scoreDisplay">⭐ 0/0</div>
+        <div class="question-text" id="questionText"></div>
+        <div id="optionsDiv"></div>
+        <div id="feedbackDiv"></div>
+        <div class="nav-buttons">
+            <button class="nav-btn" id="prevBtn">◀ السابق</button>
+            <button class="nav-btn" id="nextBtn">التالي ▶</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===================== البيانات (حسب الصورة) =====================
+const medicalData = [
+    { text: "When a patient's kidneys are unable to concentrate urine or excrete urine, accordingly the patient is suffering from ______.", ans: ["renal failure"], exp: "فشل كلوي", type: "single" },
+    { text: "When the urine backs up into the kidneys, the condition is known as ______.", ans: ["hydronephrosis"], exp: "ارتجاع البول إلى الكلى", type: "single" },
+    { text: "When an incision is made into the urinary bladder, the procedure is known as ______.", ans: ["vesicostomy"], exp: "شق المثانة (فتح المثانة)", type: "single" },
+    { text: "Pyelogram refers to ______.", ans: ["x-ray of renal pelvis after contrast injection and renal collecting ducts"], exp: "أشعة على حوض الكلى بعد حقن الصبغة", type: "single" },
+    { text: "When the kidney is in an abnormal position, the ______ treats the condition with ______.", ans: ["urologist", "nephropexy"], exp: "أخصائي مسالك بولية - تثبيت الكلى", type: "double" },
+    { text: "When the ______ examines the interior of the urinary bladder, the procedure is referred to as ______.", ans: ["urologist", "cystoscopy"], exp: "أخصائي مسالك بولية - منظار المثانة", type: "double" },
+    { text: "Inflammation of the brain is called ______.", ans: ["encephalitis"], exp: "التهاب المخ", type: "single" },
+    { text: "When an infant is born without a brain, the diagnosis is ______.", ans: ["anencephalic"], exp: "انعدام المخ", type: "single" },
+    { text: "Neuritis refers to ______.", ans: ["inflammatory disease of nerves"], exp: "مرض التهابي في الأعصاب", type: "single" },
+    { text: "Recording the electrical activity of the brain is referred to as ______.", ans: ["electroencephalography (eeg)"], exp: "تخطيط كهربية المخ", type: "single" },
+    { text: "______ refers to paralysis of one side of the body.", ans: ["hemiplegia"], exp: "شلل نصفي", type: "single" },
+    { text: "A patient with meningomyelocele is referred to a ______ for treating the condition.", ans: ["neurosurgeon"], exp: "جراح أعصاب", type: "single" },
+    { text: "______ refers to a tumor of bone tissue.", ans: ["osteoma"], exp: "ورم عظمي", type: "single" },
+    { text: "A cell that builds bone tissue is referred to as ______.", ans: ["osteoblasts"], exp: "بانية العظم", type: "single" },
+    { text: "The procedure of surgical reconstruction of a joint is referred to as ______.", ans: ["arthroplasty"], exp: "تجميل المفصل", type: "single" },
+    { text: "A tumor formed of muscle tissue is called ______.", ans: ["myoma"], exp: "ورم عضلي", type: "single" },
+    { text: "______ refers to an increase in size & strength of muscles.", ans: ["hypertrophy"], exp: "تضخم", type: "single" },
+    { text: "Surgical removal of the uterus is referred to as ______.", ans: ["hysterectomy"], exp: "استئصال الرحم", type: "single" },
+    { text: "______ refers to inflammation of the fallopian tube.", ans: ["salpingitis"], exp: "التهاب قناة فالوب", type: "single" },
+    { text: "Blood in the uterine tube is referred to as ______.", ans: ["hematosalpinx"], exp: "دم في قناة فالوب", type: "single" },
+    { text: "______ refers to surgical removal of one or both ovaries.", ans: ["oophorectomy"], exp: "استئصال المبيض", type: "single" },
+    { text: "Cessation of regular menstrual periods is referred to as ______.", ans: ["menopause"], exp: "انقطاع الطمث", type: "single" },
+    { text: "Inflammation of the testis is known as ______.", ans: ["orchitis"], exp: "التهاب الخصية", type: "single" },
+    { text: "______ is the male sex hormone.", ans: ["testosterone"], exp: "هرمون الذكورة", type: "single" },
+    { text: "______ refers to surgical removal of the prostate.", ans: ["prostatectomy"], exp: "استئصال البروستاتا", type: "single" },
+    { text: "Surgical removal of the vas deferens is referred to as ______.", ans: ["vasectomy"], exp: "قطع الأسهر", type: "single" }
+];// ===================== تقسيم المراحل: 10/8/8 =====================
+function getStageQuestions(stage) {
+    let copy = [...medicalData];
+    if (stage === 1) return copy.slice(0, 10);
+    if (stage === 2) return copy.slice(10, 18);
+    return copy.slice(18, 26);
+}
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// ===================== دالة ذكية لمقارنة الإجابات مع مرونة الأخطاء الإملائية =====================
+function isCloseMatch(input, correct) {
+    if (!input || !correct) return false;
+    
+    // تطبيع الإدخال والإجابة الصحيحة
+    let normalizedInput = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[^\w\s]/g, '');
+    let normalizedCorrect = correct.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[^\w\s]/g, '');
+    
+    // لو متطابقين تماماً
+    if (normalizedInput === normalizedCorrect) return true;
+    
+    // حساب المسافة بين الكلمتين (Levenshtein distance البسيطة)
+    function levenshteinDistance(a, b) {
+        if (a.length === 0) return b.length;
+        if (b.length === 0) return a.length;
+        let matrix = [];
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+        for (let i = 1; i <= b.length; i++) {
+            for (let j = 1; j <= a.length; j++) {
+                if (b.charAt(i - 1) === a.charAt(j - 1)) matrix[i][j] = matrix[i - 1][j - 1];
+                else matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+            }
+        }
+        return matrix[b.length][a.length];
+    }
+    
+    let distance = levenshteinDistance(normalizedInput, normalizedCorrect);
+    let maxLen = Math.max(normalizedInput.length, normalizedCorrect.length);
+    let similarity = 1 - (distance / maxLen);
+    
+    // إذا كان التشابه أكثر من 80% (يعني اختلاف حرف واحد أو حرفين في الكلمات الطويلة)
+    // أو المسافة أقل من 3 أحرف للكلمات الطويلة
+    if (similarity >= 0.8) return true;
+    if (distance <= 2 && normalizedCorrect.length > 5) return true;
+    if (distance === 1) return true;
+    
+    return false;
+}
+
+// ===================== المتغيرات =====================
+let currentList = [], currentIndex = 0, currentStage = 0;
+let userAnswers = [], answered = false;
+let selectedStage = 0;
+
+// ===================== الدوال =====================
+function backToMain() {
+    document.getElementById("mainMenu").classList.remove("hidden");
+    document.getElementById("stagesMenu").classList.add("hidden");
+    document.getElementById("quizArea").classList.remove("active");
+    currentList = [];
+    currentIndex = 0;
+    userAnswers = [];
+    answered = false;
+}
+
+function backToStages() {
+    document.getElementById("quizArea").classList.remove("active");
+    document.getElementById("stagesMenu").classList.remove("hidden");
+    currentList = [];
+    currentIndex = 0;
+    userAnswers = [];
+    answered = false;
+}
+
+function showStages() {
+    let html = "";
+    html += `<button class="stage-btn" onclick="startStage(1)">🎯 المرحلة 1 (10 أسئلة)</button>`;
+    html += `<button class="stage-btn" onclick="startStage(2)">⭐ المرحلة 2 (8 أسئلة)</button>`;
+    html += `<button class="stage-btn" onclick="startStage(3)">🏆 المرحلة 3 (8 أسئلة)</button>`;
+    document.getElementById("stagesList").innerHTML = html;
+    document.getElementById("mainMenu").classList.add("hidden");
+    document.getElementById("stagesMenu").classList.remove("hidden");
+}
+
+function startStage(stage) {
+    selectedStage = stage;
+    currentList = shuffleArray(getStageQuestions(stage));
+    currentIndex = 0;
+    userAnswers = [];
+    answered = false;
+    document.getElementById("stagesMenu").classList.add("hidden");
+    renderQuiz();
+}function renderQuiz() {
+    if (currentIndex >= currentList.length) {
+        let correct = 0;
+        for (let i = 0; i < userAnswers.length; i++) {
+            if (userAnswers[i] && userAnswers[i].correct) correct++;
+        }
+        let wrongList = "";
+        for (let i = 0; i < userAnswers.length; i++) {
+            let a = userAnswers[i];
+            if (a && !a.correct) {
+                let correctAnswer = Array.isArray(a.correctAns) ? a.correctAns.join(" - ") : a.correctAns;
+                wrongList += `<li style="margin-bottom:10px;"><strong>${currentList[i].text}</strong><br>✅ الإجابة الصحيحة: ${correctAnswer}<br>📘 ${a.exp}</li>`;
+            }
+        }
+        let wrongSection = wrongList ? `<div style="background:#071e2c; padding:15px; border-radius:15px; margin-top:15px;"><h3>❌ الأخطاء:</h3><ul style="list-style:none;">${wrongList}</ul></div>` : "<div style='background:#06212e; padding:15px; border-radius:15px; margin-top:15px;'>🎉 لا توجد أخطاء! إتقان رائع 🎉</div>";
+        
+        document.getElementById("quizArea").innerHTML = `<button class="small-back" onclick="backToStages()">🔙 رجوع للمراحل</button>
+            <div style="text-align:center"><h2>🎉 انتهى الاختبار</h2><p>درجتك: ${correct}/${currentList.length}</p>${wrongSection}</div>`;
+        document.getElementById("quizArea").classList.add("active");
+        return;
+    }
+    
+    let q = currentList[currentIndex];
+    let correctCount = 0;
+    for (let i = 0; i < userAnswers.length; i++) {
+        if (userAnswers[i] && userAnswers[i].correct) correctCount++;
+    }
+    
+    document.getElementById("scoreDisplay").innerHTML = `⭐ ${correctCount}/${currentList.length}`;
+    document.getElementById("questionText").innerHTML = (currentIndex + 1) + ". " + q.text;
+    
+    if (q.type === "double") {
+        document.getElementById("optionsDiv").innerHTML = `<div class="double-input"><input type="text" id="ans1" placeholder="الجزء الأول ..."><input type="text" id="ans2" placeholder="الجزء الثاني ..."></div><button id="submitAnswer" style="background:#3a6b47; width:100%; padding:10px; border-radius:15px; border:none; color:white; margin-top:10px;">🔍 تأكد</button>`;
+        document.getElementById("submitAnswer").onclick = function() { checkDoubleMedical(q); };
+    } else {
+        document.getElementById("optionsDiv").innerHTML = `<input type="text" id="answerInput" class="complete-input" placeholder="اكتب إجابتك هنا..."><button id="submitAnswer" style="background:#3a6b47; width:100%; padding:10px; border-radius:15px; border:none; color:white; margin-top:10px;">🔍 تأكد</button>`;
+        document.getElementById("submitAnswer").onclick = function() { checkMedical(q); };
+    }
+    
+    document.getElementById("feedbackDiv").innerHTML = "";
+    if (userAnswers[currentIndex]) {
+        let a = userAnswers[currentIndex];
+        let feedbackText = a.correct ? `✅ صحيح!<br>📘 ${a.exp}` : `❌ خطأ.<br>📘 الإجابة الصحيحة: ${a.correctAns}<br>${a.exp}`;
+        document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${a.correct ? 'correct' : 'wrong'}"><strong>${a.correct ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 ${feedbackText}</div>`;
+        answered = true;
+    } else {
+        answered = false;
+    }
+    
+    document.getElementById("quizArea").classList.add("active");
+}
+
+function checkMedical(q) {
+    if (answered) return;
+    let input = document.getElementById("answerInput").value.trim();
+    let correctAns = q.ans[0];
+    let isCorrect = isCloseMatch(input, correctAns);
+    let displayCorrect = correctAns;
+    
+    userAnswers[currentIndex] = { correct: isCorrect, exp: q.exp, correctAns: displayCorrect };
+    
+    let feedbackText = isCorrect ? `✅ صحيح!<br>📘 ${q.exp}` : `❌ خطأ.<br>📘 الإجابة الصحيحة: ${displayCorrect}<br>${q.exp}`;
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${isCorrect ? 'correct' : 'wrong'}"><strong>${isCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 ${feedbackText}</div>`;
+    answered = true;
+}
+
+function checkDoubleMedical(q) {
+    if (answered) return;
+    let ans1 = document.getElementById("ans1").value.trim();
+    let ans2 = document.getElementById("ans2").value.trim();
+    let correct1 = q.ans[0];
+    let correct2 = q.ans[1];
+    let isCorrect1 = isCloseMatch(ans1, correct1);
+    let isCorrect2 = isCloseMatch(ans2, correct2);
+    let allCorrect = (isCorrect1 && isCorrect2);
+    let displayCorrect = correct1 + " - " + correct2;
+    
+    userAnswers[currentIndex] = { correct: allCorrect, exp: q.exp, correctAns: displayCorrect };
+    
+    let feedbackText = allCorrect ? `✅ صحيح!<br>📘 ${q.exp}` : `❌ خطأ.<br>📘 الإجابة الصحيحة: ${displayCorrect}<br>${q.exp}`;
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${allCorrect ? 'correct' : 'wrong'}"><strong>${allCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 ${feedbackText}</div>`;
+    answered = true;
+}
+
+function moveNext() {
+    if (!answered) {
+        document.getElementById("feedbackDiv").innerHTML = '<div class="feedback wrong"><strong>⚠️ تنبيه</strong><br>الرجاء الإجابة على السؤال أولاً</div>';
+        return;
+    }
+    if (currentIndex + 1 < currentList.length) {
+        currentIndex++;
+        answered = false;
+        renderQuiz();
+    } else {
+        currentIndex++;
+        renderQuiz();
+    }
+}
+
+function movePrev() {
+    if (currentIndex > 0) {
+        currentIndex--;
+        answered = false;
+        renderQuiz();
+    }
+}
+
+// ===================== ربط الأزرار =====================
+document.getElementById("startBtn").onclick = showStages;
+document.getElementById("backToMainBtn").onclick = backToMain;
+document.getElementById("backToStagesBtn").onclick = backToStages;
+document.getElementById("nextBtn").onclick = moveNext;
+document.getElementById("prevBtn").onclick = movePrev;
+
+// إتاحة الدوال للنطاق العام
+window.backToMain = backToMain;
+window.backToStages = backToStages;
+window.showStages = showStages;
+window.startStage = startStage;
+window.checkMedical = checkMedical;
+window.checkDoubleMedical = checkDoubleMedical;
+</script>
+</body>
+</html>
